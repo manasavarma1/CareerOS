@@ -1,9 +1,27 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
-import type { StudentProfile } from '../src/types/career';
-import { DEFAULT_PROFILES } from './seedData';
+import type { StudentProfile } from '../src/types/career.ts';
+import { DEFAULT_PROFILES } from './seedData.ts';
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+function resolveDataDir(): string {
+  const preferred = path.resolve(process.cwd(), '.data');
+  try {
+    if (!fs.existsSync(preferred)) {
+      fs.mkdirSync(preferred, { recursive: true });
+    }
+    fs.accessSync(preferred, fs.constants.W_OK);
+    return preferred;
+  } catch {
+    const tmpFallback = path.join(os.tmpdir(), 'careeros-data');
+    if (!fs.existsSync(tmpFallback)) {
+      fs.mkdirSync(tmpFallback, { recursive: true });
+    }
+    return tmpFallback;
+  }
+}
+
+const DATA_DIR = resolveDataDir();
 const STORE_PATH = path.resolve(DATA_DIR, 'careeros_store.json');
 
 interface StoreShape {

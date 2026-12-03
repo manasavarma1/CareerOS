@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import fs from 'fs';
 import path from 'path';
 import { z } from 'zod';
-import type { StudentProfile } from './src/types/career';
+import type { StudentProfile } from './src/types/career.ts';
 import {
   analyzeSkillGapWithAi,
   buildMeaningfulAiNotice,
@@ -18,7 +18,7 @@ import {
   matchOpportunitiesWithAi,
   mentorChatWithAi,
   regenerateRoadmapWithAi,
-} from './server/gemini';
+} from './server/gemini.ts';
 import {
   buildFallbackDiscoverCareers,
   buildFallbackIdentityEnhance,
@@ -29,9 +29,9 @@ import {
   buildFallbackProject,
   buildFallbackRoadmap,
   buildFallbackSkillGaps,
-} from './server/fallback';
-import { SAMPLE_OPPORTUNITIES } from './server/seedData';
-import { getProfile, listProfiles, resetDemoStore, saveProfile, setActiveProfile } from './server/store';
+} from './server/fallback.ts';
+import { SAMPLE_OPPORTUNITIES } from './server/seedData.ts';
+import { getProfile, listProfiles, resetDemoStore, saveProfile, setActiveProfile } from './server/store.ts';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -744,24 +744,32 @@ app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction
   res.status(formatted.status).json({ error: formatted.message, code: formatted.code });
 });
 
+// Prevent browser /favicon.ico 404 noise in console
+app.get('/favicon.ico', (_req: Request, res: Response) => {
+  res.status(204).end();
+});
+
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
+  const distDir = path.resolve(process.cwd(), 'dist');
+  const distIndex = path.join(distDir, 'index.html');
 
-  if (!isProd) {
+  if (isProd && fs.existsSync(distIndex)) {
+    app.use(express.static(distDir, { index: false }));
+    app.get('*', (req: Request, res: Response) => {
+      if (req.path.startsWith('/assets/') || req.path.startsWith('/src/assets/')) {
+        res.status(404).end();
+        return;
+      }
+      res.sendFile(distIndex);
+    });
+  } else {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
-    if (fs.existsSync(distDir)) {
-      app.use(express.static(distDir));
-      app.get('*', (_req: Request, res: Response) => {
-        res.sendFile(path.join(distDir, 'index.html'));
-      });
-    }
   }
 
   app.listen(PORT, '0.0.0.0', () => {
