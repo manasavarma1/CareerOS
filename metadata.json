@@ -1,0 +1,6 @@
+{
+  "name": "CareerOS",
+  "description": "An intelligent, personalised AI career companion that guides students from career confusion after Class 10 and college through skill building, projects, opportunities, and career readiness.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
